@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MR Portrait Generator</title>
+    <!-- Tailwind CSS (Local) -->
+    <script src="/static/js/tailwindcss.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#6366f1', // Indigo 500
+                        secondary: '#a855f7', // Purple 500
+                        darkbg: '#0f172a', // Slate 900
+                        card: '#1e293b', // Slate 800
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .gradient-text {
+            background: linear-gradient(to right, #818cf8, #c084fc, #f472b6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .custom-select {
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 20 20'%3e%3cpath stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.5' d='M6 8l4 4 4-4'/%3e%3c/svg%3e");
+            background-position: right 0.5rem center;
+            background-repeat: no-repeat;
+            background-size: 1.5em 1.5em;
+        }
+
+        /* Hide scrollbar for Chrome, Safari and Opera */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        /* Hide scrollbar for IE, Edge and Firefox */
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            /* IE and Edge */
+            scrollbar-width: none;
+            /* Firefox */
+        }
+    </style>
+</head>
+
+<body class="bg-darkbg text-white min-h-screen relative overflow-x-hidden selection:bg-primary selection:text-white">
+
+    <!-- Background Decoration -->
+    <div class="fixed top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div class="absolute -top-[10%] -left-[10%] w-[50%] h-[50%] bg-primary/20 rounded-full blur-[120px]"></div>
+        <div class="absolute top-[20%] -right-[10%] w-[40%] h-[60%] bg-secondary/20 rounded-full blur-[120px]"></div>
+        <div class="absolute -bottom-[10%] left-[20%] w-[60%] h-[40%] bg-pink-500/10 rounded-full blur-[120px]"></div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 h-screen flex flex-col items-center justify-center">
+
+        <!-- Header -->
+        <header class="text-center mb-10 animate-fade-in-down">
+            <h1 class="text-6xl font-bold tracking-tight mb-2 uppercase"><span class="gradient-text">MR Portrait</span>
+                Generator</h1>
+            <p class="text-slate-400 text-lg">Create stunning AI portraits with ease. (needs ComfyUI)</p>
+        </header>
+
+        <main class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+            <!-- Controls Panel -->
+            <div class="lg:col-span-4 glass rounded-3xl p-8 shadow-2xl relative overflow-hidden group">
+                <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-primary to-secondary"></div>
+
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-semibold text-white">Parameters</h2>
+                    <div class="flex gap-2">
+                        <button onclick="openSetupModal()"
+                            class="text-sm text-slate-400 hover:text-primary transition-colors flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            Setup
+                        </button>
+                        <button onclick="openPresetsModal()"
+                            class="text-sm text-slate-400 hover:text-primary transition-colors flex items-center gap-1">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M4 6h16M4 10h16M4 14h16M4 18h16" />
+                            </svg>
+                            Presets
+                        </button>
+                    </div>
+                </div>
+
+                <form id="generateForm" class="space-y-4">
+                    <!-- Gender & Age -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Gender</label>
+                            <select name="gender"
+                                class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Age</label>
+                            <select name="age"
+                                class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Ethnicity -->
+                    <div class="space-y-1">
+                        <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Ethnicity</label>
+                        <select name="ethnicity"
+                            class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                            <option value="">Loading...</option>
+                        </select>
+                    </div>
+
+                    <!-- Hair & Eye Color -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Hair
+                                Color</label>
+                            <select name="hair_color"
+                                class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Eye
+                                Color</label>
+                            <select name="eye_color"
+                                class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Skin & Style -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="space-y-1">
+                            <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Skin
+                                Tone</label>
+                            <select name="skin_color"
+                                class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                        <div class="space-y-1">
+                            <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Style</label>
+                            <select name="style"
+                                class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                                <option value="">Loading...</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Lighting -->
+                    <div class="space-y-1">
+                        <label class="text-xs uppercase tracking-wider text-slate-500 font-semibold">Lighting</label>
+                        <select name="lighting"
+                            class="w-full bg-slate-900/50 border border-slate-700 text-slate-200 text-sm rounded-xl focus:ring-primary focus:border-primary block p-3 custom-select transition-shadow hover:border-slate-600 focus:shadow-[0_0_15px_rgba(99,102,241,0.3)]">
+                            <option value="">Loading...</option>
+                        </select>
+                    </div>
+
+                    <div class="pt-4 flex gap-3">
+                        <button type="button" onclick="saveSettingsPrompt()"
+                            class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-medium py-3 px-6 rounded-xl transition-all duration-300 border border-slate-700">
+                            Save
+                        </button>
+                        <button type="submit" id="generateBtn"
+                            class="flex-[3] bg-gradient-to-r from-primary to-secondary hover:from-indigo-400 hover:to-purple-400 text-white font-bold py-3 px-6 rounded-xl shadow-lg shadow-indigo-500/30 transform hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 flex items-center justify-center gap-2">
+                            <span>Generate</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 10V3L4 14h7v7l9-11h-7z" />
+                            </svg>
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Preview Panel -->
+            <div class="lg:col-span-8 flex flex-col h-full min-h-[500px]">
+
+                <!-- Tab Navigation -->
+                <div class="flex gap-4 mb-3 px-2">
+                    <button id="tab-result" onclick="switchTab('result')"
+                        class="text-white font-semibold border-b-2 border-primary pb-1 transition-colors">Result</button>
+                    <button id="tab-prompt" onclick="switchTab('prompt')"
+                        class="text-slate-400 hover:text-white font-semibold border-b-2 border-transparent pb-1 transition-colors">Prompt
+                        info</button>
+                </div>
+
+                <div class="relative w-full h-full glass rounded-3xl p-2 shadow-2xl overflow-hidden group"
+                    id="resultContainer">
+
+                    <!-- Result View -->
+                    <div id="view-result" class="w-full h-full flex flex-col items-center justify-center relative">
+                        <!-- Placeholder State -->
+                        <div id="placeholderState"
+                            class="text-center opacity-50 group-hover:opacity-80 transition-opacity">
+                            <div
+                                class="w-24 h-24 rounded-full bg-slate-800 mx-auto mb-4 flex items-center justify-center border border-slate-700">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-slate-500" fill="none"
+                                    viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                            </div>
+                            <p class="text-slate-400 text-lg font-light">Your masterpiece will appear here</p>
+                        </div>
+
+                        <!-- Loading State -->
+                        <div id="loadingState"
+                            class="hidden absolute inset-0 bg-slate-900/80 z-20 flex flex-col items-center justify-center backdrop-blur-sm rounded-2xl">
+                            <div class="relative w-23 h-24">
+                                <div
+                                    class="absolute inset-0 border-t-4 border-b-4 border-secondary rounded-full animate-spin">
+                                </div>
+                                <div
+                                    class="absolute inset-2 border-l-4 border-r-4 border-primary rounded-full animate-spin animation-delay-150">
+                                </div>
+                            </div>
+                            <p class="mt-8 text-white text-xl font-light tracking-widest animate-pulse">CREATING...</p>
+                            <p id="statusText" class="mt-2 text-slate-400 text-sm">Initializing...</p>
+                        </div>
+
+                        <!-- Image Result -->
+                        <img id="resultImage" src="" alt="Generated Portrait"
+                            class="hidden w-full h-full object-contain rounded-2xl shadow-inner relative z-10 transition-transform duration-500 ease-out">
+
+                        <!-- Hover Actions -->
+                        <div id="imageActions" class="hidden absolute bottom-6 right-6 z-20 gap-3">
+                            <a id="downloadLink" href="#" download
+                                class="bg-black/50 hover:bg-black/70 backdrop-blur text-white p-3 rounded-full transition-colors border border-white/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                                </svg>
+                            </a>
+                            <button onclick="toggleFullScreen()"
+                                class="bg-black/50 hover:bg-black/70 backdrop-blur text-white p-3 rounded-full transition-colors border border-white/10">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Prompt View -->
+                    <div id="view-prompt" class="hidden w-full h-full p-8 overflow-y-auto">
+                        <div class="space-y-6">
+                            <div>
+                                <h3 class="text-sm uppercase tracking-widest text-primary font-bold mb-2">Generated
+                                    Prompt</h3>
+                                <div class="bg-slate-900/50 p-6 rounded-2xl border border-slate-700/50">
+                                    <p id="promptDisplay" class="text-slate-300 font-mono text-lg leading-relaxed">No
+                                        prompt generated yet.</p>
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 class="text-sm uppercase tracking-widest text-secondary font-bold mb-2">Parameters
+                                </h3>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700/50">
+                                        <span class="text-slate-500 text-xs uppercase block mb-1">Seed</span>
+                                        <span id="seedDisplay" class="text-white font-mono text-xl">-</span>
+                                    </div>
+                                    <!-- Add more stats here if needed -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Presets Modal -->
+    <div id="presetsModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closePresetsModal()"></div>
+        <div
+            class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-lg glass rounded-2xl p-6 shadow-2xl border border-slate-700 animate-slide-up">
+            <h3 class="text-2xl font-bold mb-4 text-white">Saved Presets</h3>
+            <div id="presetsList" class="max-h-[60vh] overflow-y-auto space-y-3 no-scrollbar pr-2">
+                <!-- Loaded via JS -->
+            </div>
+            <div class="mt-6 flex justify-end">
+                <button onclick="closePresetsModal()"
+                    class="text-slate-400 hover:text-white transition-colors">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Save Modal -->
+    <div id="saveModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeSaveModal()"></div>
+        <div
+            class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-sm glass rounded-2xl p-6 shadow-2xl border border-slate-700">
+            <h3 class="text-lg font-bold mb-4 text-white">Save Current Settings</h3>
+            <input type="text" id="presetNameInput" placeholder="Enter preset name..."
+                class="w-full bg-slate-900/80 border border-slate-600 text-white rounded-lg p-3 mb-4 focus:ring-primary focus:outline-none">
+            <div class="flex justify-end gap-3">
+                <button onclick="closeSaveModal()"
+                    class="text-slate-400 hover:text-white px-3 py-2 text-sm">Cancel</button>
+                <button onclick="confirmSaveSettings()"
+                    class="bg-primary hover:bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors">Save
+                    Preset</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manage Options Modal -->
+    <div id="manageModal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm" onclick="closeSetupModal()"></div>
+        <div
+            class="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-full max-w-4xl glass rounded-2xl p-6 shadow-2xl border border-slate-700 h-[80vh] flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-white">Manage Options</h3>
+                <button onclick="closeSetupModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="flex flex-1 gap-6 overflow-hidden">
+                <!-- Sidebar -->
+                <div class="w-1/4 bg-slate-900/50 rounded-xl p-4 overflow-y-auto border border-slate-700/50">
+                    <h4 class="text-sm font-bold text-slate-500 uppercase tracking-wider mb-4">Categories</h4>
+                    <ul id="categoryList" class="space-y-2">
+                        <!-- Loaded via JS -->
+                    </ul>
+                </div>
+
+                <!-- Content -->
+                <div class="flex-1 bg-slate-900/50 rounded-xl p-4 flex flex-col border border-slate-700/50">
+                    <div class="flex justify-between items-center mb-4">
+                        <h4 id="currentCategoryTitle" class="text-xl font-semibold text-primary capitalize">Select a
+                            category</h4>
+                        <button onclick="openAddOptionForm()"
+                            class="bg-primary hover:bg-indigo-600 text-white px-3 py-1.5 rounded-lg text-sm font-medium transition-colors hidden"
+                            id="addOptionBtn">
+                            + Add New
+                        </button>
+                    </div>
+
+                    <!-- Add Form (Hidden by default) -->
+                    <div id="addOptionForm" class="hidden bg-slate-800/80 p-4 rounded-lg mb-4 border border-slate-600">
+                        <div class="flex gap-3">
+                            <input type="text" id="newOptionLabel" placeholder="Label (Display Name)"
+                                class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:border-primary focus:outline-none">
+                            <input type="text" id="newOptionValue" placeholder="Value (Prompt Text)"
+                                class="flex-1 bg-slate-900 border border-slate-600 rounded-lg px-3 py-2 text-white text-sm focus:border-primary focus:outline-none">
+                            <button onclick="submitNewOption()"
+                                class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm transition-colors">Add</button>
+                            <button onclick="hideAddOptionForm()"
+                                class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded-lg text-sm transition-colors">Cancel</button>
+                        </div>
+                    </div>
+
+                    <!-- List -->
+                    <div class="flex-1 overflow-y-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="text-slate-500 text-xs uppercase border-b border-slate-700">
+                                    <th class="py-3 px-2">Label</th>
+                                    <th class="py-3 px-2">Value</th>
+                                    <th class="py-3 px-2 w-20">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="optionsTableBody" class="text-sm text-slate-300">
+                                <!-- Loaded via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/app.js"></script>
+</body>
+
+</html>
