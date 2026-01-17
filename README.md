@@ -23,9 +23,7 @@ Create stunning AI portraits with structured options and a ComfyUI workflow. Pic
 ## Example results 🖼️
 Below are example outputs from the `OUTPUT/` folder:
 
-![Result 1](OUTPUT/IMG__00005_.png)
-![Result 2](OUTPUT/IMG__00008_.png)
-![Result 3](OUTPUT/IMG__00012_.png)
+![Result 1](AppScreenshot.png)
 
 ## Quick start 🚀
 1. Install dependencies:
